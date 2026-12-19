@@ -10,6 +10,8 @@ return new class extends Migration
     {
         Schema::create('sync_logs', function (Blueprint $table) {
             $table->id();
+            $table->timestamp('started_at')->nullable();
+            $table->timestamp('finished_at')->nullable();
             $table->integer('total_fetched')->default(0);
             $table->integer('total_inserted')->default(0);
             $table->integer('total_updated')->default(0);
