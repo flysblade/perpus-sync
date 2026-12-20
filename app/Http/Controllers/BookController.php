@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Book;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+
 
 class BookController extends Controller
 {
@@ -31,8 +33,9 @@ class BookController extends Controller
         $book = Book::create($data);
 
         return response()->json([
-            'message' => '  Buku berhasil ditambahkan',
-            'data' => $book,        ], 201);
+            'message' => ' Buku berhasil ditambahkan',
+            'data' => $book,        
+            ], 201);
     }
 
 
@@ -51,7 +54,18 @@ class BookController extends Controller
      */
     public function update(Request $request, Book $book)
     {
-        //
+        $data = $request->validate([
+            'title' => ['required', 'string', 'max:255'],
+            'external_id' => ['required', 'string', 'max:255', Rule::unique('books', 'external_id')->ignore($book->id)],
+            'author_name' => ['nullable', 'string', 'max:255'],
+            'first_publish_year' => ['nullable', 'integer', 'max:' . date('Y')],
+        ]);
+
+        $book->update($data);
+
+        return response()->json([
+            'message' => '  Buku berhasil diperbarui',
+            'data' => $book,        ], 200);
     }
 
     /**
@@ -59,6 +73,7 @@ class BookController extends Controller
      */
     public function destroy(Book $book)
     {
-        //
+        $book->delete();
+        return response()->noContent();
     }
 }
