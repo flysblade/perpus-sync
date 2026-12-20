@@ -35,4 +35,9 @@ return [
         ],
     ],
 
+    'openlibrary' => [
+        'base_url' => 'https://openlibrary.org',
+        'contact'  => env('OPENLIBRARY_CONTACT', 'PustakaSync/1.0 '),
+    ],
+
 ];

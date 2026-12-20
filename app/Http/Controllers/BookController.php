@@ -37,7 +37,7 @@ class BookController extends Controller
             'data' => $book,        
             ], 201);
     }
-
+    
 
     /**
      * Display the specified resource.
