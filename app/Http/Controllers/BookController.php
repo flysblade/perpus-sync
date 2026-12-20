@@ -12,23 +12,38 @@ class BookController extends Controller
      */
     public function index()
     {
-        //
+        return Book::paginate(10);
     }
 
     /**
-     * Store a newly created resource in storage.
+     * Menyimpan buku baru secara manual.
      */
+    
     public function store(Request $request)
     {
-        //
+        $data = $request->validate([
+            'title' => ['required', 'string', 'max:255'],
+            'external_id' => ['required', 'string', 'max:255', 'unique:books,external_id'],
+            'author_name' => ['nullable', 'string', 'max:255'],
+            'first_publish_year' => ['nullable', 'integer', 'max:' . date('Y')],
+        ]);
+
+        $book = Book::create($data);
+
+        return response()->json([
+            'message' => '  Buku berhasil ditambahkan',
+            'data' => $book,        ], 201);
     }
+
 
     /**
      * Display the specified resource.
      */
     public function show(Book $book)
     {
-        //
+        return response()->json([
+            'data' => $book,
+            ]);
     }
 
     /**

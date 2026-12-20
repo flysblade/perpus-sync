@@ -2,7 +2,13 @@
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\BookController;
 
 Route::get('/user', function (Request $request) {
     return $request->user();
 })->middleware('auth:sanctum');
+
+Route::post('books/sync', [BookController::class, 'sync']);
+Route::get('sync-logs', [BookController::class, 'logs']);
+
+Route::apiResource('books', BookController::class);
