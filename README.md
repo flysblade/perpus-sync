@@ -1,58 +1,80 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Pustaka: Sinkronisasi Katalog Buku (Laravel + Open Library API)
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Tugas T3 MKU221505 (Integrasi API Eksternal dan Sinkronisasi Data CRUD).
+Nama: Dfliyatul Masruroh | NIM: 2421500017
 
-## About Laravel
+Aplikasi Laravel yang punya CRUD lokal untuk tabel `books` dan menyinkronkan data dari
+[Open Library Search API](https://openlibrary.org/search.json?q=laravel). Setiap proses
+sinkronisasi dicatat di tabel `sync_logs`.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Fitur
+- CRUD RESTful untuk buku (`/api/books`) dengan validasi input.
+- Sinkronisasi dari Open Library lewat Job di background (queue).
+- Kunci anti-duplikat: `external_id` (dari `work_key` Open Library).
+- Aturan konflik last-write-wins berbasis `synced_at`.
+- Penanganan timeout, HTTP 429, dan error 5xx dengan retry dan backoff.
+- Pencatatan hasil sinkronisasi dan error ke `sync_logs`.
+- Pembatasan frekuensi pada endpoint sinkronisasi (`throttle`).
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Kebutuhan
+- PHP 8.3 (versi yang dipakai saat pengembangan), Composer
+- MySQL / MariaDB
+- Git, Postman (opsional, buat uji endpoint)
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
-
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
-
+## Instalasi
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+git clone [https://github.com/flysblade/perpus-sync.git]
+cd perpus-sync
+composer install
+cp .env.example .env
+php artisan key:generate
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Edit `.env`:
+```
+DB_CONNECTION=mysql
+DB_DATABASE=pustaka_sync
+DB_USERNAME=root
+DB_PASSWORD=
+QUEUE_CONNECTION=database
+OPENLIBRARY_CONTACT=[email aktif kamu]
+```
 
-## Contributing
+`OPENLIBRARY_CONTACT` dikirim lewat header User-Agent sesuai anjuran dokumentasi Open Library.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Lalu:
+```bash
+php artisan migrate
+```
 
-## Code of Conduct
+## Menjalankan
+Butuh dua terminal:
+```bash
+php artisan serve
+php artisan queue:work
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Endpoint
+| Metode | Alamat | Keterangan |
+|---|---|---|
+| GET | `/api/books` | Daftar buku (paginasi) |
+| GET | `/api/books/{id}` | Detail satu buku |
+| POST | `/api/books` | Tambah buku |
+| PUT | `/api/books/{id}` | Ubah buku |
+| DELETE | `/api/books/{id}` | Hapus buku |
+| POST | `/api/sync` | Mulai sinkronisasi (body: `q`, opsional `limit` 1-50). Balasan 202, maksimal 5 request per menit |
+| GET | `/api/sync-logs` | Riwayat sinkronisasi (paginasi) |
 
-## Security Vulnerabilities
+Tambahkan header `Accept: application/json` di setiap request.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Contoh body `POST /api/sync`:
+```json
+{ "q": "laravel", "limit": 5 }
+```
 
-## License
+## Bukti pengujian
+Koleksi Postman ada di folder `postman/`. Tangkapan layar dan analisis ada di laporan PDF.
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## Catatan
+- Endpoint belum memakai autentikasi (dicatat sebagai keterbatasan di laporan).
+- Penggunaan AI generatif dideklarasikan di laporan.
