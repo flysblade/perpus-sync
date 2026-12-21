@@ -14,5 +14,5 @@ Route::get('sync-logs', [BookController::class, 'logs']);
 
 Route::apiResource('books', BookController::class);
 
-Route::post('sync', [SyncController::class, 'store']);
+Route::post('sync', [SyncController::class, 'store'])->middleware('throttle:5,1');
 Route::get('sync-logs', [SyncController::class, 'index']);
